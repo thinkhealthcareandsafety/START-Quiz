@@ -83,13 +83,12 @@ async function boot() {
 
 function welcome(notice = '') {
   view(`<main class="landing-shell">
-    <header class="landing-header"><a class="site-brand" href="/" aria-label="Think Health home">${siteBrand()}</a><span class="landing-header-note">START TRIAGE ASSESSMENT</span></header>
+    <header class="landing-header"><a class="site-brand" href="/" aria-label="Think Health home">${siteBrand()}</a></header>
     <section class="welcome-hero" aria-labelledby="welcome-title">
       <div class="hero-glow" aria-hidden="true"></div>
       <picture><source media="(max-width: 780px)" srcset="/img/hero-drill-phone.webp" width="960" height="776"><img class="hero-photo" src="/img/hero-drill.webp" alt="A responder ties a red triage tag on a casualty during an office lobby drill" width="1920" height="967" fetchpriority="high"></picture>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-content">
-        <p class="hero-kicker">EMERGENCY RESPONSE TRAINING <i aria-hidden="true"></i> 01</p>
         <h1 class="welcome-title" id="welcome-title">START Triage.<br><span>Ready when it matters.</span></h1>
         <p class="welcome-lede">A short knowledge check on the decisions you practised in training.</p>
         <form class="hero-form" id="f" novalidate>
