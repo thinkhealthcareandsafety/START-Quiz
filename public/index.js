@@ -16,7 +16,29 @@ if (S.result && (!Number.isInteger(S.result.score) || S.result.score < 0 || S.re
 let quiz = [];
 const save = () => storage.set(STORE, JSON.stringify(S));
 const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const view = (html) => { app.innerHTML = html; window.scrollTo({ top: 0, behavior: 'instant' }); };
+// Smooth screen changes: View Transitions where supported, plain swap otherwise or with reduced motion.
+const canMorph = typeof document.startViewTransition === 'function';
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+if (canMorph) document.documentElement.classList.add('vt');
+// One progress bar for the whole session, so its width can animate between questions.
+const bar = document.createElement('div');
+bar.className = 'progress-track'; bar.hidden = true; bar.innerHTML = '<b></b>';
+bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Assessment progress'); bar.setAttribute('aria-valuemin', '0');
+document.body.prepend(bar);
+const setProgress = (n) => {
+  if (n == null) { bar.hidden = true; return; }
+  bar.hidden = false; bar.setAttribute('aria-valuemax', quiz.length); bar.setAttribute('aria-valuenow', n);
+  bar.firstChild.style.width = `${Math.round((n / quiz.length) * 100)}%`;
+};
+let painted = false;
+const view = (html, bind, { dir = 'forward', progress = null } = {}) => {
+  const update = () => { app.innerHTML = html; setProgress(progress); window.scrollTo({ top: 0, behavior: 'instant' }); if (bind) bind(); };
+  const animate = painted && canMorph && !reduceMotion.matches && !document.hidden;
+  painted = true;
+  if (!animate) return update();
+  document.documentElement.dataset.dir = dir;
+  document.startViewTransition(update);
+};
 const brand = () => `<img class="brand-logo" src="/img/think-health-logo-light.png" alt="Think Health" width="600" height="177">`;
 const siteBrand = () => `<img class="site-logo" src="/img/think-health-logo-dark.png" alt="Think Health" width="539" height="162">`;
 
@@ -38,8 +60,9 @@ function validQuiz(items) {
 }
 
 function loadError() {
-  view(`<main class="load-error" role="alert"><span class="brand">${brand()}</span><div class="load-error-icon" aria-hidden="true">↻</div><h1>We couldn’t load the assessment.</h1><p>Check your connection, then try again. Your progress on this device is kept.</p><button class="btn" id="retry-quiz" type="button">Try again <span class="arrow" aria-hidden="true">→</span></button></main>`);
-  app.querySelector('#retry-quiz').onclick = boot;
+  view(`<main class="load-error" role="alert"><span class="brand">${brand()}</span><div class="load-error-icon" aria-hidden="true">↻</div><h1>We couldn’t load the assessment.</h1><p>Check your connection, then try again. Your progress on this device is kept.</p><button class="btn" id="retry-quiz" type="button">Try again <span class="arrow" aria-hidden="true">→</span></button></main>`, () => {
+    app.querySelector('#retry-quiz').onclick = boot;
+  });
 }
 
 async function boot() {
@@ -81,7 +104,10 @@ function welcome(notice = '') {
       <p class="hero-image-caption">Hands-on training. Clear decisions.</p>
     </section>
     <footer class="landing-footer"><span>Think Health Care and Safety</span><span>Your score is shared with the facilitator. Training assessment only; not emergency medical guidance.</span></footer>
-  </main>`);
+  </main>`, () => bindWelcome(notice));
+}
+
+function bindWelcome(notice) {
   const form = app.querySelector('#f'), nameInput = app.querySelector('#n'), error = app.querySelector('#e');
   if (notice) nameInput.focus({ preventScroll: true });
   form.onsubmit = async (ev) => {
@@ -100,14 +126,13 @@ const scenes = () => SCENES.map(([k, t, hurt, help, note]) => `<div class="scene
   <div class="people r"><span>Responders ${help}</span>${'<i></i>'.repeat(help)}</div>
   <div class="people">${note}</div></div>`).join('');
 
-function question() {
+function question(dir = 'forward') {
   const x = quiz[S.i], last = S.i === quiz.length - 1;
   if (!x) { S.i = 0; S.answers = []; welcome(); return; }
-  const round = Math.floor(S.i / 5), progress = Math.round(((S.i + 1) / quiz.length) * 100);
+  const round = Math.floor(S.i / 5), answered = S.answers[S.i] !== undefined;
   const alt = { 'tags.jpg': 'Green, yellow, red and black triage tags', 'jaw.jpg': 'Jaw thrust airway manoeuvre', 'pulse.jpg': 'Radial pulse check', 'tourniquet.jpg': 'Tourniquet used for severe limb bleeding' };
-  view(`<div class="progress-track" role="progressbar" aria-label="Assessment progress" aria-valuemin="0" aria-valuemax="${quiz.length}" aria-valuenow="${S.i + 1}"><b style="width:${progress}%"></b></div>
-    <main class="quiz-shell">
-      <header class="quiz-header"><a class="brand" href="/" aria-label="Think Health Care and Safety">${brand(true)}</a><span class="quiz-count">${String(S.i + 1).padStart(2, '0')} <span>/ ${String(quiz.length).padStart(2, '0')}</span></span></header>
+  view(`<main class="quiz-shell">
+      <header class="quiz-header"><a class="brand" href="/" aria-label="Think Health Care and Safety">${brand()}</a><span class="quiz-count">${String(S.i + 1).padStart(2, '0')} <span>/ ${String(quiz.length).padStart(2, '0')}</span></span></header>
   <section class="question-panel" aria-labelledby="question-title">
         <div class="question-overview"><p class="eyebrow round-label"><i class="round-indicator" aria-hidden="true"></i>Round ${round + 1} · ${esc(ROUNDS[round])}</p><span class="question-index">QUESTION ${String(S.i + 1).padStart(2, '0')}</span></div>
         <h1 class="question-title" id="question-title" tabindex="-1">${esc(x.q)}</h1>
@@ -117,18 +142,27 @@ function question() {
         <p class="err quiz-error" id="e" role="alert"></p>
       </section>
     </main>
-    <nav class="quiz-nav" aria-label="Assessment navigation"><div class="quiz-nav-inner"><button class="link" id="back" type="button" ${S.i ? '' : 'disabled'}>← &nbsp;Back</button><span class="nav-hint">Select one answer to continue</span>
-      <button class="btn" id="next" type="button" ${S.answers[S.i] === undefined ? 'disabled' : ''}>${last ? 'Submit assessment' : 'Continue'} <span class="arrow" aria-hidden="true">→</span></button></div></nav>`);
+    <nav class="quiz-nav${answered ? ' is-answered' : ''}" aria-label="Assessment navigation"><div class="quiz-nav-inner"><button class="link" id="back" type="button" ${S.i ? '' : 'disabled'}>← &nbsp;Back</button><span class="nav-hint" aria-hidden="true">Pick an answer</span>
+      <button class="btn" id="next" type="button" ${answered ? '' : 'disabled'}>${last ? 'Submit assessment' : 'Continue'} <span class="arrow" aria-hidden="true">→</span></button></div></nav>`, bindQuestion, { dir, progress: S.i + 1 });
+}
+
+function bindQuestion() {
+  const last = S.i === quiz.length - 1;
   const backButton = app.querySelector('#back'), nextButton = app.querySelector('#next'), error = app.querySelector('#e');
   app.querySelector('#question-title').focus({ preventScroll: true });
   app.querySelectorAll('.opt').forEach((b) => (b.onclick = () => {
     S.answers[S.i] = +b.dataset.k; save(); nextButton.disabled = false;
+    app.querySelector('.quiz-nav').classList.add('is-answered');
     app.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', o === b));
   }));
-  backButton.onclick = () => { S.i--; save(); question(); };
+  // A fast double tap must not skip a question while the screen animates, so ignore taps once we're moving.
+  let moving = false;
+  backButton.onclick = () => { if (moving) return; moving = true; S.i--; save(); question('back'); };
   nextButton.onclick = async () => {
-    if (!last) { S.i++; save(); return question(); }
-    nextButton.disabled = true; backButton.disabled = true; app.querySelectorAll('.opt').forEach(b=>b.disabled=true); nextButton.textContent = 'Submitting…';
+    if (moving) return;
+    if (!last) { moving = true; S.i++; save(); return question(); }
+    nextButton.disabled = true; backButton.disabled = true; app.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+    nextButton.innerHTML = '<span>Submitting…</span><span class="spinner spinner-small" aria-hidden="true"></span>';
     try { S.result = await post({ name: S.name, answers: S.answers, token: S.token }); save(); result(); }
     catch (x) {
       if (x.message === 'Attempt expired. Restart the quiz.') {
@@ -151,9 +185,10 @@ function result() {
     <p class="result-note">${r.passed ? 'You met the assessment criteria. Your result has been recorded.' : 'Your result has been recorded. Review the key learning points with your trainer.'}</p>
     <button class="link" id="again" type="button">Next participant on this device</button>
     <p class="card-privacy"><span class="privacy-icon" aria-hidden="true">●</span><span>This is a training result, not a measure of readiness to provide emergency care.</span></p>
-  </section></main>`);
-  app.querySelector('#result-title').focus({ preventScroll: true });
-  app.querySelector('#again').onclick = () => { storage.remove(STORE); S = { name: '', i: 0, answers: [], started: 0, result: null }; welcome(); };
+  </section></main>`, () => {
+    app.querySelector('#result-title').focus({ preventScroll: true });
+    app.querySelector('#again').onclick = () => { storage.remove(STORE); S = { name: '', i: 0, answers: [], started: 0, result: null }; welcome(); };
+  });
 }
 
 boot();
