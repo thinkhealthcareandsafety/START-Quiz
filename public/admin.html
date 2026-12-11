@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f5f6f4">
+  <title>START Triage · Facilitator dashboard</title>
+  <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="admin-login-wrap">
+    <form class="admin-login" id="login" novalidate>
+      <a class="brand" href="/" aria-label="Think Health home"><img class="brand-logo" src="/img/think-health-logo-light.png" alt="Think Health" width="600" height="177"></a>
+      <p class="card-kicker">Facilitator access</p>
+      <h1>Results dashboard</h1>
+      <p class="card-copy">Sign in to review participant progress and export assessment results.</p>
+      <label class="field-label" for="pass">Passcode</label>
+      <input id="pass" type="password" placeholder="Enter facilitator passcode" aria-label="Facilitator passcode" autocomplete="current-password" required>
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn" type="submit">Open dashboard <span class="arrow" aria-hidden="true">→</span></button>
+    </form>
+    <section class="admin-login admin-restore" id="restore" role="status" aria-live="polite" hidden>
+      <a class="brand" href="/" aria-label="Think Health home"><img class="brand-logo" src="/img/think-health-logo-light.png" alt="Think Health" width="600" height="177"></a>
+      <p class="card-kicker">Facilitator access</p>
+      <h1>Opening your dashboard</h1>
+      <p class="card-copy">Checking your saved sign-in. This usually takes a moment.</p>
+      <span class="spinner" aria-hidden="true"></span>
+    </section>
+  </main>
+  <main class="admin-shell" id="dash" hidden>
+    <header class="admin-header">
+      <div class="admin-heading">
+        <a class="brand admin-brand" href="/" aria-label="Think Health home"><img class="brand-logo" src="/img/think-health-logo-light.png" alt="Think Health" width="600" height="177"></a>
+        <p class="eyebrow">FACILITATOR DASHBOARD</p>
+        <h1>Assessment results</h1>
+        <p class="mute">Facilitated by Mr. Sumit A Shah</p>
+        <p class="mute admin-updated" id="upd" role="status"></p>
+      </div>
+      <div class="admin-actions">
+        <button class="link" id="logout" type="button">Sign out</button>
+        <button class="link" id="reset" type="button">Clear results</button>
+        <button class="btn" id="csv" type="button">Export CSV <span aria-hidden="true">↓</span></button>
+      </div>
+    </header>
+    <section class="stats" aria-label="Assessment summary">
+      <article class="stat"><span class="eyebrow">Submitted</span><b id="sN">0</b></article>
+      <article class="stat"><span class="eyebrow">Average score</span><b id="sA">–</b></article>
+      <article class="stat"><span class="eyebrow">Passed</span><b id="sP">–</b></article>
+      <article class="stat"><span class="eyebrow">Top score</span><b id="sT">–</b></article>
+    </section>
+    <section class="scoreboard" aria-label="Live assessment leaderboard">
+      <div class="scoreboard-main">
+        <div class="scoreboard-head"><p class="scoreboard-label">LIVE LEADERBOARD</p><span class="scoreboard-live"><i aria-hidden="true"></i>UPDATES LIVE</span></div>
+        <div class="scoreboard-empty" id="scoreboard-empty">
+          <p class="winner-kicker">READY FOR THE FIRST RESULT</p>
+          <h2>Your name could lead this board.</h2>
+          <p>Complete the assessment and your result will appear here.</p>
+        </div>
+        <div class="scoreboard-results" id="scoreboard-results" hidden>
+          <div class="leaderboard-heading">
+            <div><p class="winner-kicker">THE TOP FIVE</p><h2>Leaderboard</h2></div>
+            <span class="participant-count" id="participant-count"></span>
+          </div>
+          <ol class="leaderboard-list" id="leaderboard-list" aria-label="Top five participants ranked by score"></ol>
+          <p class="leaderboard-foot">Scores out of 20 <span>·</span> Faster completion breaks ties</p>
+        </div>
+      </div>
+      <aside class="scoreboard-qr" aria-label="Participant assessment QR code">
+        <p class="qr-kicker">JOIN THE ASSESSMENT</p>
+        <img src="/img/participant-qr.png" alt="QR code to open the START Triage assessment" width="512" height="512">
+        <h2>Scan to take part</h2>
+        <p>Open the assessment on your phone.</p>
+        <a href="/">start-triage.vercel.app</a>
+      </aside>
+    </section>
+    <section class="results-card" aria-label="Participant assessment results">
+      <div class="results-scroll" role="region" aria-label="Scrollable participant results table" tabindex="0">
+        <table><thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Fundamentals</th><th scope="col">Assessment</th><th scope="col">Tags</th><th scope="col">Visual</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+    </section>
+  </main>
+  <script src="/admin.js" defer></script>
+</body>
+</html>
+

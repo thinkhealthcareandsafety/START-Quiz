@@ -1,0 +1,13 @@
+{
+  "name": "start-triage-assessment",
+  "version": "1.0.0",
+  "private": true,
+  "description": "START Triage training assessment for Vercel and local development",
+  "scripts": {
+    "dev": "node local-server.js",
+    "start": "node local-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
