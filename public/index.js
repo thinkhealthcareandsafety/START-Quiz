@@ -86,7 +86,7 @@ function welcome(notice = '') {
     <header class="landing-header"><a class="site-brand" href="/" aria-label="Think Health home">${siteBrand()}</a><span class="landing-header-note">START TRIAGE ASSESSMENT</span></header>
     <section class="welcome-hero" aria-labelledby="welcome-title">
       <div class="hero-glow" aria-hidden="true"></div>
-      <img class="hero-photo" src="/img/training-team.webp" alt="Think Health instructors guiding hands-on CPR practice" width="780" height="789" fetchpriority="high">
+      <picture><source media="(max-width: 780px)" srcset="/img/hero-drill-phone.webp" width="960" height="776"><img class="hero-photo" src="/img/hero-drill.webp" alt="A responder ties a red triage tag on a casualty during an office lobby drill" width="1920" height="967" fetchpriority="high"></picture>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-content">
         <p class="hero-kicker">EMERGENCY RESPONSE TRAINING <i aria-hidden="true"></i> 01</p>
