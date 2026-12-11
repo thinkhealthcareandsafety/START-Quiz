@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#f5f6f4">
+  <meta name="theme-color" content="#060b16">
   <title>START Triage · Facilitator dashboard</title>
   <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
   <main class="admin-login-wrap">
@@ -30,55 +31,93 @@
     </section>
   </main>
   <main class="admin-shell" id="dash" hidden>
-    <header class="admin-header">
-      <div class="admin-heading">
-        <a class="brand admin-brand" href="/" aria-label="Think Health home"><img class="brand-logo" src="/img/think-health-logo-light.png" alt="Think Health" width="600" height="177"></a>
-        <p class="eyebrow">FACILITATOR DASHBOARD</p>
-        <h1>Assessment results</h1>
-        <p class="mute">Facilitated by Mr. Sumit A Shah</p>
-        <p class="mute admin-updated" id="upd" role="status"></p>
-      </div>
-      <div class="admin-actions">
-        <button class="link" id="logout" type="button">Sign out</button>
-        <button class="link" id="reset" type="button">Clear results</button>
-        <button class="btn" id="csv" type="button">Export CSV <span aria-hidden="true">↓</span></button>
-      </div>
-    </header>
-    <section class="stats" aria-label="Assessment summary">
-      <article class="stat"><span class="eyebrow">Submitted</span><b id="sN">0</b></article>
-      <article class="stat"><span class="eyebrow">Average score</span><b id="sA">–</b></article>
-      <article class="stat"><span class="eyebrow">Passed</span><b id="sP">–</b></article>
-      <article class="stat"><span class="eyebrow">Top score</span><b id="sT">–</b></article>
-    </section>
-    <section class="scoreboard" aria-label="Live assessment leaderboard">
-      <div class="scoreboard-main">
-        <div class="scoreboard-head"><p class="scoreboard-label">LIVE LEADERBOARD</p><span class="scoreboard-live"><i aria-hidden="true"></i>UPDATES LIVE</span></div>
-        <div class="scoreboard-empty" id="scoreboard-empty">
-          <p class="winner-kicker">READY FOR THE FIRST RESULT</p>
-          <h2>Your name could lead this board.</h2>
-          <p>Complete the assessment and your result will appear here.</p>
+    <!-- Big-screen live leaderboard. Built to be read from the back of a training hall. -->
+    <section class="stage" id="stage" aria-label="Live leaderboard">
+      <canvas class="stage-confetti" id="confetti" aria-hidden="true"></canvas>
+      <header class="stage-top">
+        <img class="stage-logo" src="/img/think-health-logo-dark.png" alt="Think Health" width="539" height="162">
+        <div class="stage-title">
+          <p class="stage-kicker">START TRIAGE <i aria-hidden="true"></i> LIVE RESULTS</p>
+          <h1>Leaderboard</h1>
         </div>
-        <div class="scoreboard-results" id="scoreboard-results" hidden>
-          <div class="leaderboard-heading">
-            <div><p class="winner-kicker">THE TOP FIVE</p><h2>Leaderboard</h2></div>
-            <span class="participant-count" id="participant-count"></span>
+        <div class="stage-meta">
+          <span class="live-pill"><i aria-hidden="true"></i>Live</span>
+          <span class="stage-count" id="finished-count">0 finished</span>
+        </div>
+        <div class="stage-controls">
+          <button class="stage-btn" id="present" type="button" aria-pressed="false"><span aria-hidden="true">⤢</span> Present</button>
+        </div>
+      </header>
+
+      <div class="stage-body">
+        <div class="stage-board">
+          <div class="stage-empty" id="stage-empty">
+            <p class="stage-kicker">READY FOR THE FIRST RESULT</p>
+            <h2>Your name could be first on this board.</h2>
+            <p>Scan the code, answer 20 questions, and watch your result appear here.</p>
           </div>
-          <ol class="leaderboard-list" id="leaderboard-list" aria-label="Top five participants ranked by score"></ol>
-          <p class="leaderboard-foot">Scores out of 20 <span>·</span> Faster completion breaks ties</p>
+          <div class="podium" id="podium" aria-label="Top three" hidden></div>
+          <ol class="ranks" id="ranks" start="4" aria-label="Places four to ten"></ol>
+          <p class="stage-foot" id="stage-foot" hidden></p>
         </div>
+
+        <aside class="stage-side">
+          <div class="join-card">
+            <p class="side-kicker">JOIN NOW</p>
+            <img src="/img/participant-qr.png" alt="QR code to open the START Triage assessment" width="512" height="512">
+            <h2>Scan to take part</h2>
+            <p>start-triage.vercel.app</p>
+          </div>
+          <div class="side-card room-card" aria-label="Room summary">
+            <p class="side-kicker">THIS ROOM</p>
+            <div class="room-ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52"/></svg>
+              <div class="ring-copy"><strong id="room-avg">–</strong><span>average / 20</span></div>
+            </div>
+            <dl class="room-stats">
+              <div><dt>Met the standard</dt><dd id="room-pass">–</dd></div>
+              <div><dt>Top score</dt><dd id="room-top">–</dd></div>
+            </dl>
+          </div>
+          <div class="side-card feed-card">
+            <p class="side-kicker">JUST FINISHED</p>
+            <ul class="feed" id="feed"><li class="feed-empty">Waiting for the first finisher</li></ul>
+          </div>
+        </aside>
       </div>
-      <aside class="scoreboard-qr" aria-label="Participant assessment QR code">
-        <p class="qr-kicker">JOIN THE ASSESSMENT</p>
-        <img src="/img/participant-qr.png" alt="QR code to open the START Triage assessment" width="512" height="512">
-        <h2>Scan to take part</h2>
-        <p>Open the assessment on your phone.</p>
-        <a href="/">start-triage.vercel.app</a>
-      </aside>
+
+      <div class="leader-banner" id="leader-banner" role="status" aria-live="polite" hidden>
+        <span class="leader-banner-kicker" id="leader-kicker">New leader</span>
+        <strong id="leader-name"></strong>
+      </div>
     </section>
-    <section class="results-card" aria-label="Participant assessment results">
-      <div class="results-scroll" role="region" aria-label="Scrollable participant results table" tabindex="0">
-        <table><thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Fundamentals</th><th scope="col">Assessment</th><th scope="col">Tags</th><th scope="col">Visual</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead><tbody id="rows"></tbody></table>
-      </div>
+
+    <!-- Facilitator tools: hidden while presenting. -->
+    <section class="facilitator" id="facilitator" aria-label="Facilitator tools">
+      <header class="admin-header">
+        <div class="admin-heading">
+          <p class="eyebrow">FACILITATOR DASHBOARD</p>
+          <h2 class="facilitator-title">All results</h2>
+          <p class="mute">Facilitated by Mr. Sumit A Shah</p>
+          <p class="mute admin-updated" id="upd" role="status"></p>
+        </div>
+        <div class="admin-actions">
+          <button class="link" id="logout" type="button">Sign out</button>
+          <button class="link" id="reset" type="button">Clear results</button>
+          <button class="btn" id="csv" type="button">Export CSV <span aria-hidden="true">↓</span></button>
+        </div>
+      </header>
+      <section class="stats" aria-label="Assessment summary">
+        <article class="stat"><span class="eyebrow">Submitted</span><b id="sN">0</b></article>
+        <article class="stat"><span class="eyebrow">Average score</span><b id="sA">–</b></article>
+        <article class="stat"><span class="eyebrow">Passed</span><b id="sP">–</b></article>
+        <article class="stat"><span class="eyebrow">Top score</span><b id="sT">–</b></article>
+      </section>
+      <section class="results-card" aria-label="Participant assessment results">
+        <div class="results-scroll" role="region" aria-label="Scrollable participant results table" tabindex="0">
+          <table><thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Fundamentals</th><th scope="col">Assessment</th><th scope="col">Tags</th><th scope="col">Visual</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead><tbody id="rows"></tbody></table>
+        </div>
+      </section>
     </section>
   </main>
   <script src="/admin.js" defer></script>
